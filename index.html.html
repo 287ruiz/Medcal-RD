@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedCalc — Calculadora Médica</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2330;
+    --border: #30363d;
+    --accent:  #58a6ff;
+    --accent2: #3fb950;
+    --accent3: #f78166;
+    --accent4: #d2a8ff;
+    --accent5: #ffa657;
+    --accent6: #79c0ff;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --text-dim: #484f58;
+  }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem 4rem;
+    background-image:
+      radial-gradient(ellipse 80% 60% at 50% -10%, rgba(88,166,255,0.07) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 30% at 90% 80%, rgba(63,185,80,0.04) 0%, transparent 60%);
+  }
+
+  header { text-align: center; margin-bottom: 2rem; }
+  .logo {
+    font-family: 'DM Serif Display', serif; font-size: 2.4rem; letter-spacing: -0.02em;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent4) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .logo span { font-style: italic; }
+  .tagline { font-size: 0.8rem; color: var(--text-muted); letter-spacing: 0.12em; text-transform: uppercase; margin-top: 0.3rem; font-weight: 300; }
+
+  .card {
+    width: 100%; max-width: 660px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+    box-shadow: 0 8px 48px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.03);
+  }
+
+  .tabs {
+    display: grid; grid-template-columns: repeat(6, 1fr);
+    background: var(--bg); border-bottom: 1px solid var(--border);
+  }
+
+  .tab-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 0.7rem 0.2rem; background: none; border: none; color: var(--text-muted);
+    cursor: pointer; font-family: 'Outfit', sans-serif; font-size: 0.6rem; font-weight: 500;
+    letter-spacing: 0.03em; text-transform: uppercase; transition: all 0.2s; position: relative;
+  }
+  .tab-btn .icon { font-size: 1.1rem; transition: transform 0.2s; }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn:hover .icon { transform: scale(1.12); }
+  .tab-btn.active::after {
+    content: ''; position: absolute; bottom: 0; left: 15%; right: 15%;
+    height: 2px; border-radius: 2px 2px 0 0;
+  }
+  .tab-btn[data-t="0"].active { color: var(--accent); background: linear-gradient(180deg,rgba(88,166,255,.06),transparent); }
+  .tab-btn[data-t="0"].active::after { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .tab-btn[data-t="1"].active { color: var(--accent2); background: linear-gradient(180deg,rgba(63,185,80,.06),transparent); }
+  .tab-btn[data-t="1"].active::after { background: var(--accent2); box-shadow: 0 0 8px var(--accent2); }
+  .tab-btn[data-t="2"].active { color: var(--accent4); background: linear-gradient(180deg,rgba(210,168,255,.06),transparent); }
+  .tab-btn[data-t="2"].active::after { background: var(--accent4); box-shadow: 0 0 8px var(--accent4); }
+  .tab-btn[data-t="3"].active { color: var(--accent3); background: linear-gradient(180deg,rgba(247,129,102,.06),transparent); }
+  .tab-btn[data-t="3"].active::after { background: var(--accent3); box-shadow: 0 0 8px var(--accent3); }
+  .tab-btn[data-t="4"].active { color: var(--accent5); background: linear-gradient(180deg,rgba(255,166,87,.06),transparent); }
+  .tab-btn[data-t="4"].active::after { background: var(--accent5); box-shadow: 0 0 8px var(--accent5); }
+  .tab-btn[data-t="5"].active { color: var(--accent6); background: linear-gradient(180deg,rgba(121,192,255,.06),transparent); }
+  .tab-btn[data-t="5"].active::after { background: var(--accent6); box-shadow: 0 0 8px var(--accent6); }
+
+  .panel { display: none; padding: 1.75rem; animation: fadeIn 0.22s ease; }
+  .panel.active { display: block; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:translateY(0)} }
+
+  .panel-title { font-family: 'DM Serif Display', serif; font-size: 1.35rem; margin-bottom: 0.2rem; }
+  .panel-subtitle { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 1.5rem; font-weight: 300; }
+
+  .field-group { margin-bottom: 1.1rem; }
+  label { display: block; font-size: 0.75rem; font-weight: 500; color: var(--text-muted); letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 0.4rem; }
+
+  input[type="date"], input[type="number"], select {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); font-family: 'DM Mono', monospace; font-size: 0.93rem; padding: 0.6rem 0.85rem;
+    outline: none; transition: border-color .2s, box-shadow .2s; -webkit-appearance: none;
+  }
+  input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(88,166,255,0.12); }
+  select option { background: var(--surface2); }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
+
+  .toggle-group { display: flex; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .toggle-btn { flex: 1; padding: 0.55rem; background: none; border: none; color: var(--text-muted); font-family: 'Outfit', sans-serif; font-size: 0.8rem; font-weight: 500; cursor: pointer; transition: all .18s; }
+  .toggle-btn.active { color: #0d1117; font-weight: 600; }
+  .tb-blue.active   { background: var(--accent); }
+  .tb-green.active  { background: var(--accent2); }
+  .tb-purple.active { background: var(--accent4); }
+
+  .calc-btn { width: 100%; padding: 0.75rem; border: none; border-radius: 8px; font-family: 'Outfit', sans-serif; font-size: 0.92rem; font-weight: 600; cursor: pointer; letter-spacing: 0.04em; transition: all .18s; margin-top: 0.4rem; }
+  .btn-blue   { background: var(--accent);  color: #0d1117; } .btn-blue:hover   { filter: brightness(1.1); box-shadow: 0 4px 18px rgba(88,166,255,.3); }
+  .btn-green  { background: var(--accent2); color: #0d1117; } .btn-green:hover  { filter: brightness(1.1); box-shadow: 0 4px 18px rgba(63,185,80,.3); }
+  .btn-purple { background: var(--accent4); color: #0d1117; } .btn-purple:hover { filter: brightness(1.1); box-shadow: 0 4px 18px rgba(210,168,255,.3); }
+  .btn-red    { background: var(--accent3); color: #0d1117; } .btn-red:hover    { filter: brightness(1.1); box-shadow: 0 4px 18px rgba(247,129,102,.3); }
+  .btn-orange { background: var(--accent5); color: #0d1117; } .btn-orange:hover { filter: brightness(1.1); box-shadow: 0 4px 18px rgba(255,166,87,.3); }
+  .btn-cyan   { background: var(--accent6); color: #0d1117; } .btn-cyan:hover   { filter: brightness(1.1); box-shadow: 0 4px 18px rgba(121,192,255,.3); }
+
+  .result-box { margin-top: 1.4rem; background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 1.2rem 1.4rem; display: none; animation: slideUp .22s ease; }
+  .result-box.visible { display: block; }
+  @keyframes slideUp { from{opacity:0;transform:translateY(7px)} to{opacity:1;transform:translateY(0)} }
+
+  .result-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 500; }
+  .result-main  { font-family: 'DM Serif Display', serif; font-size: 1.8rem; line-height: 1.1; margin-bottom: 0.4rem; }
+  .c-blue{color:var(--accent);} .c-green{color:var(--accent2);} .c-purple{color:var(--accent4);}
+  .c-red{color:var(--accent3);} .c-orange{color:var(--accent5);} .c-cyan{color:var(--accent6);}
+
+  .result-detail { font-size: 0.8rem; color: var(--text-muted); line-height: 1.65; font-weight: 300; }
+
+  .badge { display: inline-block; padding: .18em .65em; border-radius: 20px; font-size: 0.7rem; font-weight: 600; margin: .3rem .2rem 0 0; letter-spacing: .04em; }
+  .bd-blue   { background: rgba(88,166,255,.15);  color: var(--accent); }
+  .bd-green  { background: rgba(63,185,80,.15);   color: var(--accent2); }
+  .bd-purple { background: rgba(210,168,255,.15); color: var(--accent4); }
+  .bd-red    { background: rgba(247,129,102,.15); color: var(--accent3); }
+  .bd-orange { background: rgba(255,166,87,.15);  color: var(--accent5); }
+  .bd-cyan   { background: rgba(121,192,255,.15); color: var(--accent6); }
+
+  .divider { height: 1px; background: var(--border); margin: .9rem 0; }
+  .mono { font-family: 'DM Mono', monospace; }
+  .error-msg { color: var(--accent3); font-size: 0.78rem; margin-top: .4rem; display: none; }
+
+  .score-grid { display: grid; gap: .45rem; margin-bottom: 1rem; }
+  .score-row  { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: .5rem .75rem; display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  .score-row-label { font-size: .74rem; color: var(--text-muted); font-weight: 500; flex: 1; }
+  .score-row select { width: auto; min-width: 140px; flex-shrink: 0; padding: .38rem .6rem; font-size: .8rem; }
+
+  .ref-table { width: 100%; border-collapse: collapse; font-size: .76rem; margin-top: .7rem; }
+  .ref-table th { text-align: left; color: var(--text-muted); font-weight: 500; padding: .28rem .45rem; border-bottom: 1px solid var(--border); letter-spacing: .05em; text-transform: uppercase; }
+  .ref-table td { padding: .32rem .45rem; color: var(--text-dim); border-bottom: 1px solid rgba(48,54,61,.5); }
+  .ref-table tr.hl td { color: var(--text); font-weight: 600; }
+
+  .shock-bar-track { height: 7px; background: var(--border); border-radius: 4px; overflow: hidden; margin: .75rem 0 .25rem; }
+  .shock-bar-fill  { height: 100%; border-radius: 4px; transition: width .5s cubic-bezier(.4,0,.2,1); }
+  .shock-bar-labels{ display: flex; justify-content: space-between; font-size: .64rem; color: var(--text-dim); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Med<span>Calc</span></div>
+  <div class="tagline">Calculadoras Clínicas de Referencia</div>
+</header>
+
+<div class="card">
+
+  <div class="tabs">
+    <button class="tab-btn active" data-t="0" onclick="sw(0)"><span class="icon">🤰</span>Ed. Gest.</button>
+    <button class="tab-btn" data-t="1" onclick="sw(1)"><span class="icon">⚖️</span>IMC</button>
+    <button class="tab-btn" data-t="2" onclick="sw(2)"><span class="icon">🧬</span>HOMA-IR</button>
+    <button class="tab-btn" data-t="3" onclick="sw(3)"><span class="icon">🩸</span>Shock</button>
+    <button class="tab-btn" data-t="4" onclick="sw(4)"><span class="icon">🍃</span>Bishop</button>
+    <button class="tab-btn" data-t="5" onclick="sw(5)"><span class="icon">💉</span>Tocólisis</button>
+  </div>
+
+  <!-- ═══ PANEL 0: EDAD GESTACIONAL ═══ -->
+  <div class="panel active" id="p0">
+    <div class="panel-title" style="color:var(--accent)">Edad Gestacional</div>
+    <div class="panel-subtitle">Por FUR o por biometría fetal (Hadlock / Altman & Chitty)</div>
+
+    <div class="field-group">
+      <label>Método</label>
+      <div class="toggle-group">
+        <button class="toggle-btn tb-blue active" id="met-fur" onclick="setMetodo('fur')">Por FUR</button>
+        <button class="toggle-btn tb-blue" id="met-bio" onclick="setMetodo('bio')">Por Biometría</button>
+      </div>
+    </div>
+    <div id="sec-fur">
+      <div class="field-group"><label>Fecha de Última Regla (FUR)</label><input type="date" id="fur-date"/></div>
+      <div class="field-group"><label>Fecha de evaluación</label><input type="date" id="eval-date"/></div>
+    </div>
+    <div id="sec-bio" style="display:none">
+      <div class="field-group">
+        <label>Parámetro biométrico</label>
+        <select id="bio-param">
+          <option value="dbn">DBP — Diámetro Biparietal (mm)</option>
+          <option value="lf">LF — Longitud Femoral (mm)</option>
+          <option value="ca">CA — Circunferencia Abdominal (mm)</option>
+          <option value="lcc">LCC — Longitud Cráneo-Caudal (mm)</option>
+        </select>
+      </div>
+      <div class="field-group"><label>Medida (mm)</label><input type="number" id="bio-value" placeholder="ej. 45" min="1" max="120" step="0.1"/></div>
+    </div>
+    <button class="calc-btn btn-blue" onclick="calcEG()">Calcular Edad Gestacional</button>
+    <div class="error-msg" id="eg-err">Complete todos los campos.</div>
+    <div class="result-box" id="eg-res">
+      <div class="result-label">Resultado</div>
+      <div class="result-main c-blue" id="eg-main">—</div>
+      <div id="eg-badge"></div>
+      <div class="divider"></div>
+      <div class="result-detail" id="eg-det"></div>
+    </div>
+  </div>
+
+  <!-- ═══ PANEL 1: IMC ═══ -->
+  <div class="panel" id="p1">
+    <div class="panel-title" style="color:var(--accent2)">Índice de Masa Corporal</div>
+    <div class="panel-subtitle">Unidades métricas e imperiales — Clasificación OMS</div>
+    <div class="row">
+      <div class="field-group">
+        <label>Unidades</label>
+        <div class="toggle-group">
+          <button class="toggle-btn tb-green active" id="unit-metric" onclick="setUnits('metric')">Métrico</button>
+          <button class="toggle-btn tb-green" id="unit-imp" onclick="setUnits('imperial')">Imperial</button>
+        </div>
+      </div>
+      <div class="field-group">
+        <label>Sexo biológico</label>
+        <select id="imc-sex"><option value="">Seleccionar</option><option value="M">Masculino</option><option value="F">Femenino</option></select>
+      </div>
+    </div>
+    <div id="sec-metric">
+      <div class="row">
+        <div class="field-group"><label>Peso (kg)</label><input type="number" id="peso-kg" placeholder="70.0" min="1" max="500" step="0.1"/></div>
+        <div class="field-group"><label>Talla (cm)</label><input type="number" id="talla-cm" placeholder="170" min="50" max="250" step="0.1"/></div>
+      </div>
+    </div>
+    <div id="sec-imperial" style="display:none">
+      <div class="row">
+        <div class="field-group"><label>Peso (lb)</label><input type="number" id="peso-lb" placeholder="154" min="1" max="1100" step="0.1"/></div>
+        <div class="field-group"><label>Talla (ft)</label><input type="number" id="talla-ft" placeholder="5" min="1" max="8"/></div>
+      </div>
+      <div class="field-group"><label>Pulgadas adicionales (in)</label><input type="number" id="talla-in" placeholder="7" min="0" max="11"/></div>
+    </div>
+    <div class="field-group"><label>Edad (años)</label><input type="number" id="imc-edad" placeholder="30" min="1" max="120"/></div>
+    <button class="calc-btn btn-green" onclick="calcIMC()">Calcular IMC</button>
+    <div class="error-msg" id="imc-err">Complete todos los campos.</div>
+    <div class="result-box" id="imc-res">
+      <div class="result-label">Índice de Masa Corporal</div>
+      <div class="result-main c-green" id="imc-main">—</div>
+      <div id="imc-badge"></div>
+      <div class="divider"></div>
+      <div class="result-detail" id="imc-det"></div>
+    </div>
+  </div>
+
+  <!-- ═══ PANEL 2: HOMA-IR ═══ -->
+  <div class="panel" id="p2">
+    <div class="panel-title" style="color:var(--accent4)">Índice HOMA-IR</div>
+    <div class="panel-subtitle">Homeostatic Model Assessment — Resistencia a la Insulina</div>
+    <div class="field-group">
+      <label>Glucosa en ayunas</label>
+      <div style="display:flex;gap:.6rem;align-items:center">
+        <input type="number" id="glucosa" placeholder="95" min="40" max="600" step="0.1" style="flex:1"/>
+        <div class="toggle-group" style="width:140px;flex-shrink:0">
+          <button class="toggle-btn tb-purple active" id="glc-mgdl" onclick="setGU('mgdl')">mg/dL</button>
+          <button class="toggle-btn tb-purple" id="glc-mmol" onclick="setGU('mmol')">mmol/L</button>
+        </div>
+      </div>
+    </div>
+    <div class="field-group"><label>Insulina en ayunas (μUI/mL)</label><input type="number" id="insulina" placeholder="10.5" min="0.1" max="300" step="0.1"/></div>
+    <div class="field-group">
+      <label>Contexto clínico (opcional)</label>
+      <select id="homa-ctx">
+        <option value="">Sin contexto adicional</option>
+        <option value="dm2">Diabetes tipo 2 conocida</option>
+        <option value="pcos">SOP / PCOS</option>
+        <option value="nafld">Esteatosis hepática (NAFLD)</option>
+        <option value="embarazo">Embarazo</option>
+      </select>
+    </div>
+    <button class="calc-btn btn-purple" onclick="calcHOMA()">Calcular HOMA-IR</button>
+    <div class="error-msg" id="homa-err">Complete todos los campos.</div>
+    <div class="result-box" id="homa-res">
+      <div class="result-label">HOMA-IR</div>
+      <div class="result-main c-purple" id="homa-main">—</div>
+      <div id="homa-badge"></div>
+      <div class="divider"></div>
+      <div class="result-detail" id="homa-det"></div>
+      <div id="homa-tbl"></div>
+    </div>
+  </div>
+
+  <!-- ═══ PANEL 3: SHOCK HEMORRÁGICO ═══ -->
+  <div class="panel" id="p3">
+    <div class="panel-title" style="color:var(--accent3)">Grado de Shock Hemorrágico</div>
+    <div class="panel-subtitle">Clasificación ATLS — American College of Surgeons</div>
+    <div class="row">
+      <div class="field-group"><label>Frecuencia cardíaca (lpm)</label><input type="number" id="s-fc" placeholder="100" min="20" max="250"/></div>
+      <div class="field-group"><label>Presión arterial sistólica (mmHg)</label><input type="number" id="s-pas" placeholder="120" min="40" max="260"/></div>
+    </div>
+    <div class="row">
+      <div class="field-group"><label>Frecuencia respiratoria (rpm)</label><input type="number" id="s-fr" placeholder="18" min="4" max="60"/></div>
+      <div class="field-group"><label>Diuresis (mL/h)</label><input type="number" id="s-diur" placeholder="40" min="0" max="500"/></div>
+    </div>
+    <div class="row">
+      <div class="field-group">
+        <label>Llenado capilar</label>
+        <select id="s-cap">
+          <option value="0">Normal (&lt; 2 seg)</option>
+          <option value="1">Lento (≥ 2 seg)</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>Estado mental / neurológico</label>
+        <select id="s-men">
+          <option value="0">Normal / Ansioso leve</option>
+          <option value="1">Ansioso / Agitado</option>
+          <option value="2">Confuso / Somnoliento</option>
+          <option value="3">Inconsciente / Letárgico</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-group">
+      <label>Pérdida estimada de volemia</label>
+      <select id="s-per">
+        <option value="-1">No calculada</option>
+        <option value="1">&lt; 15% — Clase I sugerida</option>
+        <option value="2">15–30% — Clase II sugerida</option>
+        <option value="3">30–40% — Clase III sugerida</option>
+        <option value="4">&gt; 40% — Clase IV sugerida</option>
+      </select>
+    </div>
+    <button class="calc-btn btn-red" onclick="calcShock()">Clasificar Grado de Shock</button>
+    <div class="error-msg" id="shock-err">Complete FC, PAS, FR y diuresis.</div>
+    <div class="result-box" id="shock-res">
+      <div class="result-label">Clasificación ATLS</div>
+      <div class="result-main c-red" id="shock-main">—</div>
+      <div id="shock-badge"></div>
+      <div class="shock-bar-track"><div class="shock-bar-fill" id="shock-bar" style="width:0%"></div></div>
+      <div class="shock-bar-labels"><span>Clase I</span><span>II</span><span>III</span><span>IV</span></div>
+      <div class="divider"></div>
+      <div class="result-detail" id="shock-det"></div>
+      <div id="shock-tbl"></div>
+    </div>
+  </div>
+
+  <!-- ═══ PANEL 4: ÍNDICE DE BISHOP ═══ -->
+  <div class="panel" id="p4">
+    <div class="panel-title" style="color:var(--accent5)">Índice de Bishop</div>
+    <div class="panel-subtitle">Evaluación de madurez cervical para inducción del parto</div>
+    <div class="score-grid">
+      <div class="score-row">
+        <span class="score-row-label">Dilatación cervical</span>
+        <select id="b-dil">
+          <option value="0">Cerrado — 0 pts</option>
+          <option value="1">1–2 cm — 1 pt</option>
+          <option value="2">3–4 cm — 2 pts</option>
+          <option value="3">≥ 5 cm — 3 pts</option>
+        </select>
+      </div>
+      <div class="score-row">
+        <span class="score-row-label">Borramiento cervical</span>
+        <select id="b-bor">
+          <option value="0">0–30% — 0 pts</option>
+          <option value="1">40–50% — 1 pt</option>
+          <option value="2">60–70% — 2 pts</option>
+          <option value="3">≥ 80% — 3 pts</option>
+        </select>
+      </div>
+      <div class="score-row">
+        <span class="score-row-label">Consistencia cervical</span>
+        <select id="b-cons">
+          <option value="0">Firme — 0 pts</option>
+          <option value="1">Media — 1 pt</option>
+          <option value="2">Blanda — 2 pts</option>
+        </select>
+      </div>
+      <div class="score-row">
+        <span class="score-row-label">Posición cervical</span>
+        <select id="b-pos">
+          <option value="0">Posterior — 0 pts</option>
+          <option value="1">Media — 1 pt</option>
+          <option value="2">Anterior — 2 pts</option>
+        </select>
+      </div>
+      <div class="score-row">
+        <span class="score-row-label">Altura de presentación</span>
+        <select id="b-alt">
+          <option value="0">−3 o superior — 0 pts</option>
+          <option value="1">−2 — 1 pt</option>
+          <option value="2">−1 / 0 — 2 pts</option>
+          <option value="3">+1 / +2 — 3 pts</option>
+        </select>
+      </div>
+    </div>
+    <button class="calc-btn btn-orange" onclick="calcBishop()">Calcular Índice de Bishop</button>
+    <div class="result-box" id="bishop-res">
+      <div class="result-label">Puntaje de Bishop</div>
+      <div class="result-main c-orange" id="bishop-main">—</div>
+      <div id="bishop-badge"></div>
+      <div class="divider"></div>
+      <div class="result-detail" id="bishop-det"></div>
+    </div>
+  </div>
+
+  <!-- ═══ PANEL 5: ÍNDICE TOCOLÍTICO ═══ -->
+  <div class="panel" id="p5">
+    <div class="panel-title" style="color:var(--accent6)">Índice Tocolítico</div>
+    <div class="panel-subtitle">Score de Baumgarten — Amenaza de Parto Pretérmino</div>
+    <div class="score-grid">
+      <div class="score-row">
+        <span class="score-row-label">Contracciones uterinas</span>
+        <select id="t-cx">
+          <option value="0">Ninguna — 0 pts</option>
+          <option value="1">Irregulares — 1 pt</option>
+          <option value="2">Regulares — 2 pts</option>
+        </select>
+      </div>
+      <div class="score-row">
+        <span class="score-row-label">Estado de membranas</span>
+        <select id="t-mem">
+          <option value="0">Íntegras — 0 pts</option>
+          <option value="1">Rotura alta / dudosa — 1 pt</option>
+          <option value="2">Rotura evidente — 2 pts</option>
+        </select>
+      </div>
+      <div class="score-row">
+        <span class="score-row-label">Hemorragia / sangrado</span>
+        <select id="t-hem">
+          <option value="0">Ninguna — 0 pts</option>
+          <option value="1">Manchado / escasa — 1 pt</option>
+          <option value="2">Hemorragia activa — 2 pts</option>
+        </select>
+      </div>
+      <div class="score-row">
+        <span class="score-row-label">Dilatación cervical</span>
+        <select id="t-dil">
+          <option value="0">Cerrado — 0 pts</option>
+          <option value="1">1 cm — 1 pt</option>
+          <option value="2">2 cm — 2 pts</option>
+          <option value="3">≥ 3 cm — 3 pts</option>
+        </select>
+      </div>
+      <div class="score-row">
+        <span class="score-row-label">Borramiento cervical</span>
+        <select id="t-bor">
+          <option value="0">0–30% — 0 pts</option>
+          <option value="1">31–50% — 1 pt</option>
+          <option value="2">51–75% — 2 pts</option>
+          <option value="3">&gt; 75% — 3 pts</option>
+        </select>
+      </div>
+      <div class="score-row">
+        <span class="score-row-label">Edad gestacional actual</span>
+        <select id="t-ege">
+          <option value="0">≥ 36 semanas — 0 pts</option>
+          <option value="1">32–35 semanas — 1 pt</option>
+          <option value="2">28–31 semanas — 2 pts</option>
+          <option value="3">&lt; 28 semanas — 3 pts</option>
+        </select>
+      </div>
+    </div>
+    <button class="calc-btn btn-cyan" onclick="calcToco()">Calcular Índice Tocolítico</button>
+    <div class="result-box" id="toco-res">
+      <div class="result-label">Índice Tocolítico de Baumgarten</div>
+      <div class="result-main c-cyan" id="toco-main">—</div>
+      <div id="toco-badge"></div>
+      <div class="divider"></div>
+      <div class="result-detail" id="toco-det"></div>
+      <div id="toco-tbl"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── TABS ──────────────────────────────────────────────────────────
+function sw(i){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',+b.dataset.t===i));
+  for(let n=0;n<6;n++) document.getElementById('p'+n).classList.toggle('active',n===i);
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────
+const $=id=>document.getElementById(id);
+function showR(id){const e=$(id);e.style.display='';e.classList.add('visible');}
+function hideR(id){const e=$(id);e.style.display='none';e.classList.remove('visible');}
+function errMsg(id,m){const e=$(id);e.textContent=m;e.style.display='block';}
+
+// ── PANEL 0: EDAD GESTACIONAL ─────────────────────────────────────
+let egM='fur';
+function setMetodo(m){
+  egM=m;
+  $('met-fur').classList.toggle('active',m==='fur');
+  $('met-bio').classList.toggle('active',m==='bio');
+  $('sec-fur').style.display=m==='fur'?'block':'none';
+  $('sec-bio').style.display=m==='bio'?'block':'none';
+  hideR('eg-res'); hideR('eg-err');
+}
+function calcEG(){
+  hideR('eg-res'); hideR('eg-err');
+  if(egM==='fur'){
+    const fur=$('fur-date').value; if(!fur){errMsg('eg-err','Ingrese la FUR.');return;}
+    const fd=new Date(fur), ed=$('eval-date').value?new Date($('eval-date').value):new Date();
+    if(ed<fd){errMsg('eg-err','Fecha de evaluación anterior a FUR.');return;}
+    const days=Math.floor((ed-fd)/86400000), sw=Math.floor(days/7), sd=days%7;
+    const fpp=new Date(fd); fpp.setDate(fpp.getDate()+280);
+    const fppS=fpp.toLocaleDateString('es-DO',{day:'2-digit',month:'long',year:'numeric'});
+    const tri=sw<14?'1er Trimestre':sw<28?'2do Trimestre':'3er Trimestre';
+    const bc=sw<14?'bd-blue':sw<28?'bd-green':'bd-orange';
+    $('eg-main').textContent=`${sw} sem ${sd} d`;
+    $('eg-badge').innerHTML=`<span class="badge ${bc}">${tri}</span>`;
+    $('eg-det').innerHTML=`Total: <span class="mono">${days} días</span><br>FPP: <span class="mono">${fppS}</span>`;
+  } else {
+    const param=$('bio-param').value, val=parseFloat($('bio-value').value);
+    if(isNaN(val)||val<=0){errMsg('eg-err','Ingrese medida válida en mm.');return;}
+    let sem,det;
+    if(param==='dbn'){sem=9.54+1.482*val-0.01397*val*val;det='DBP — Altman & Chitty';}
+    else if(param==='lf'){sem=10.35+2.46*val-0.0894*(val**2)/10+0.001628*(val**3)/100;det='LF — Altman & Chitty';}
+    else if(param==='ca'){sem=8.14+0.753*(val/10)+0.0036*(val/10)**2;det='CA — Hadlock';}
+    else{sem=6.4+0.79*val-0.0048*val*val;det='LCC — Robinson & Fleming';}
+    sem=Math.max(0,sem);
+    const sw2=Math.floor(sem), sd2=Math.round((sem-sw2)*7);
+    const fppD=Math.round((40-sem)*7), fpp2=new Date(); fpp2.setDate(fpp2.getDate()+fppD);
+    const fppS2=fpp2.toLocaleDateString('es-DO',{day:'2-digit',month:'long',year:'numeric'});
+    const tri=sw2<14?'1er Trimestre':sw2<28?'2do Trimestre':'3er Trimestre';
+    const bc=sw2<14?'bd-blue':sw2<28?'bd-green':'bd-orange';
+    $('eg-main').textContent=`${sw2} sem ${sd2} d`;
+    $('eg-badge').innerHTML=`<span class="badge ${bc}">${tri}</span>`;
+    $('eg-det').innerHTML=`${det}<br>FPP estimada: <span class="mono">${fppS2}</span><br><small style="color:var(--text-dim)">* Error ±7–14 días según trimestre.</small>`;
+  }
+  showR('eg-res');
+}
+
+// ── PANEL 1: IMC ──────────────────────────────────────────────────
+let imcU='metric';
+function setUnits(u){
+  imcU=u;
+  $('unit-metric').classList.toggle('active',u==='metric');
+  $('unit-imp').classList.toggle('active',u==='imperial');
+  $('sec-metric').style.display=u==='metric'?'block':'none';
+  $('sec-imperial').style.display=u==='imperial'?'block':'none';
+  hideR('imc-res');
+}
+function calcIMC(){
+  hideR('imc-res'); hideR('imc-err');
+  let kg,cm;
+  if(imcU==='metric'){kg=parseFloat($('peso-kg').value);cm=parseFloat($('talla-cm').value);}
+  else{const lb=parseFloat($('peso-lb').value),ft=parseFloat($('talla-ft').value)||0,inn=parseFloat($('talla-in').value)||0;kg=lb*0.453592;cm=(ft*12+inn)*2.54;}
+  const edad=parseFloat($('imc-edad').value), sexo=$('imc-sex').value;
+  if(isNaN(kg)||isNaN(cm)||kg<=0||cm<=0||isNaN(edad)||edad<=0){showR('imc-err');return;}
+  const m=cm/100, imc=kg/(m*m);
+  let cat,bc;
+  if(imc<16){cat='Delgadez severa';bc='bd-red';}
+  else if(imc<17){cat='Delgadez moderada';bc='bd-red';}
+  else if(imc<18.5){cat='Delgadez leve';bc='bd-orange';}
+  else if(imc<25){cat='Peso normal';bc='bd-green';}
+  else if(imc<27){cat='Sobrepeso leve';bc='bd-blue';}
+  else if(imc<30){cat='Sobrepeso';bc='bd-blue';}
+  else if(imc<35){cat='Obesidad grado I';bc='bd-orange';}
+  else if(imc<40){cat='Obesidad grado II';bc='bd-red';}
+  else{cat='Obesidad grado III';bc='bd-red';}
+  let pi=sexo==='M'?50+0.91*(cm-152.4):sexo==='F'?45.5+0.91*(cm-152.4):undefined;
+  $('imc-main').textContent=`${imc.toFixed(2)} kg/m²`;
+  $('imc-badge').innerHTML=`<span class="badge ${bc}">${cat}</span>`;
+  let d=`Peso: <span class="mono">${kg.toFixed(1)} kg</span> | Talla: <span class="mono">${cm.toFixed(1)} cm</span><br>Rango normal: <span class="mono">${(18.5*m*m).toFixed(1)} – ${(24.9*m*m).toFixed(1)} kg</span>`;
+  if(pi!==undefined) d+=`<br>Peso ideal (Devine): <span class="mono">${pi.toFixed(1)} kg</span>`;
+  $('imc-det').innerHTML=d;
+  showR('imc-res');
+}
+
+// ── PANEL 2: HOMA-IR ──────────────────────────────────────────────
+let gU='mgdl';
+function setGU(u){gU=u;$('glc-mgdl').classList.toggle('active',u==='mgdl');$('glc-mmol').classList.toggle('active',u==='mmol');}
+function calcHOMA(){
+  hideR('homa-res'); hideR('homa-err');
+  const g=parseFloat($('glucosa').value), ins=parseFloat($('insulina').value), ctx=$('homa-ctx').value;
+  if(isNaN(g)||isNaN(ins)||g<=0||ins<=0){showR('homa-err');return;}
+  const gmm=gU==='mgdl'?g/18.01:g, gmd=gU==='mgdl'?g:g*18.01;
+  const homa=(gmm*ins)/22.5;
+  let cat,bc,cut;
+  if(homa<1){cat='Sin resistencia';bc='bd-green';cut='< 1.0';}
+  else if(homa<2){cat='Normal bajo';bc='bd-green';cut='1.0–1.9';}
+  else if(homa<2.5){cat='Normal alto';bc='bd-blue';cut='2.0–2.4';}
+  else if(homa<3){cat='Resistencia leve';bc='bd-cyan';cut='2.5–2.9';}
+  else if(homa<5){cat='Resistencia moderada';bc='bd-orange';cut='3.0–4.9';}
+  else{cat='Resistencia severa';bc='bd-red';cut='≥ 5.0';}
+  let nota='';
+  if(ctx==='pcos') nota='⚠️ En SOP/PCOS el umbral recomendado es HOMA-IR ≥ 2.0';
+  if(ctx==='embarazo') nota='⚠️ En embarazo, valores normales pueden alcanzar ≤ 3.0';
+  if(ctx==='nafld') nota='⚠️ En NAFLD, HOMA-IR > 2.0 se asocia a mayor fibrosis';
+  if(ctx==='dm2') nota='⚠️ En DM2, HOMA-IR evalúa el grado de resistencia residual';
+  const hb=gmm>3.5?((20*ins)/(gmm-3.5)).toFixed(1)+'%':'N/A';
+  $('homa-main').textContent=homa.toFixed(2);
+  $('homa-badge').innerHTML=`<span class="badge ${bc}">${cat}</span><span class="badge bd-blue">${cut}</span>`;
+  let det=`Glucosa: <span class="mono">${gmd.toFixed(1)} mg/dL</span> (<span class="mono">${gmm.toFixed(2)} mmol/L</span>)<br>Insulina: <span class="mono">${ins.toFixed(2)} μUI/mL</span> | HOMA-β: <span class="mono">${hb}</span>`;
+  if(nota) det+=`<br><br><span style="color:var(--accent3);font-size:.77rem">${nota}</span>`;
+  $('homa-det').innerHTML=det;
+  $('homa-tbl').innerHTML=`<table class="ref-table" style="margin-top:.9rem">
+    <tr><th>HOMA-IR</th><th>Interpretación</th></tr>
+    <tr class="${homa<1?'hl':''}"><td class="mono">&lt; 1.0</td><td>Sin resistencia</td></tr>
+    <tr class="${homa>=1&&homa<2.5?'hl':''}"><td class="mono">1.0–2.4</td><td>Normal</td></tr>
+    <tr class="${homa>=2.5&&homa<3?'hl':''}"><td class="mono">2.5–2.9</td><td>Resistencia leve</td></tr>
+    <tr class="${homa>=3&&homa<5?'hl':''}"><td class="mono">3.0–4.9</td><td>Resistencia moderada</td></tr>
+    <tr class="${homa>=5?'hl':''}"><td class="mono">≥ 5.0</td><td>Resistencia severa</td></tr>
+  </table>`;
+  showR('homa-res');
+}
+
+// ── PANEL 3: SHOCK HEMORRÁGICO (ATLS) ────────────────────────────
+function calcShock(){
+  hideR('shock-res'); hideR('shock-err');
+  const fc=parseFloat($('s-fc').value), pas=parseFloat($('s-pas').value),
+        fr=parseFloat($('s-fr').value), diur=parseFloat($('s-diur').value);
+  if(isNaN(fc)||isNaN(pas)||isNaN(fr)||isNaN(diur)){showR('shock-err');return;}
+  const cap=parseInt($('s-cap').value), men=parseInt($('s-men').value), per=parseInt($('s-per').value);
+
+  let pts=0;
+  // FC
+  if(fc>140)pts+=3; else if(fc>120)pts+=2; else if(fc>100)pts+=1;
+  // PAS
+  if(pas<80)pts+=3; else if(pas<90)pts+=2; else if(pas<100)pts+=1;
+  // FR
+  if(fr>30||fr<10)pts+=2; else if(fr>20)pts+=1;
+  // Diuresis
+  if(diur<5)pts+=3; else if(diur<20)pts+=2; else if(diur<30)pts+=1;
+  // Capilar y mental
+  pts+=cap+men;
+
+  let grado;
+  if(pts<=2)grado=1; else if(pts<=5)grado=2; else if(pts<=9)grado=3; else grado=4;
+  if(per>0&&per>grado) grado=per;
+
+  const datos=[
+    {tit:'Shock Clase I',   bc:'bd-green',  bar:12, col:'#3fb950', cond:'Observación. Control de sangrado. Reposición oral si es posible.'},
+    {tit:'Shock Clase II',  bc:'bd-blue',   bar:37, col:'#58a6ff', cond:'Cristaloides IV. Control estricto de signos vitales. Evaluar transfusión.'},
+    {tit:'Shock Clase III', bc:'bd-orange', bar:68, col:'#ffa657', cond:'Reposición agresiva cristaloides + pRBC. Cirugía urgente. Avisar a UCI.'},
+    {tit:'Shock Clase IV',  bc:'bd-red',    bar:95, col:'#f78166', cond:'Transfusión masiva inmediata. Activar protocolo MTM. Ingreso UCI. Cirugía de control de daños.'},
+  ];
+  const d=datos[grado-1];
+  $('shock-main').textContent=d.tit;
+  $('shock-badge').innerHTML=`<span class="badge ${d.bc}">Puntuación: ${pts}</span>`+(per>0?`<span class="badge bd-purple">Volemia: ~${[,'<15%','15–30%','30–40%','>40%'][per]}</span>`:'');
+  const bar=$('shock-bar'); bar.style.width=d.bar+'%'; bar.style.background=d.col;
+  $('shock-det').innerHTML=`<strong style="color:var(--text)">Conducta sugerida:</strong><br>${d.cond}<br><br>FC: <span class="mono">${fc}</span> lpm | PAS: <span class="mono">${pas}</span> mmHg | FR: <span class="mono">${fr}</span> rpm<br>Diuresis: <span class="mono">${diur}</span> mL/h | Llenado capilar: <span class="mono">${cap?'Lento ≥2s':'Normal'}</span>`;
+  $('shock-tbl').innerHTML=`<table class="ref-table" style="margin-top:.9rem">
+    <tr><th>Clase</th><th>FC</th><th>PAS</th><th>Volemia perdida</th><th>Conducta</th></tr>
+    <tr class="${grado===1?'hl':''}"><td>I</td><td>&lt;100</td><td>Normal</td><td>&lt;15%</td><td>Observar</td></tr>
+    <tr class="${grado===2?'hl':''}"><td>II</td><td>100–120</td><td>Normal</td><td>15–30%</td><td>Cristaloides</td></tr>
+    <tr class="${grado===3?'hl':''}"><td>III</td><td>120–140</td><td>↓</td><td>30–40%</td><td>Hemoderivados</td></tr>
+    <tr class="${grado===4?'hl':''}"><td>IV</td><td>&gt;140</td><td>↓↓</td><td>&gt;40%</td><td>Transfusión masiva</td></tr>
+  </table>`;
+  showR('shock-res');
+}
+
+// ── PANEL 4: ÍNDICE DE BISHOP ─────────────────────────────────────
+function calcBishop(){
+  const dil=+$('b-dil').value, bor=+$('b-bor').value, cons=+$('b-cons').value,
+        pos=+$('b-pos').value, alt=+$('b-alt').value;
+  const tot=dil+bor+cons+pos+alt;
+  let cat,bc,rec;
+  if(tot<=4){cat='Cérvix desfavorable';bc='bd-red';rec='Indicar maduración cervical previa (misoprostol, dinoprostona, balón de Foley o Cook).';}
+  else if(tot<=6){cat='Cérvix moderadamente favorable';bc='bd-orange';rec='Considerar maduración adicional o inducción con oxitocina bajo vigilancia estrecha.';}
+  else if(tot<=8){cat='Cérvix favorable';bc='bd-blue';rec='Inducción con oxitocina. Buenas probabilidades de éxito del parto vaginal.';}
+  else{cat='Cérvix muy favorable / maduro';bc='bd-green';rec='Inducción directa con oxitocina. Alta probabilidad de parto vaginal exitoso.';}
+  $('bishop-main').textContent=`${tot} / 13 puntos`;
+  $('bishop-badge').innerHTML=`<span class="badge ${bc}">${cat}</span>`;
+  $('bishop-det').innerHTML=`<strong style="color:var(--text)">Interpretación:</strong><br>${rec}
+  <table class="ref-table" style="margin-top:.85rem">
+    <tr><th>Parámetro</th><th>Pts</th></tr>
+    <tr><td>Dilatación</td><td class="mono">${dil}</td></tr>
+    <tr><td>Borramiento</td><td class="mono">${bor}</td></tr>
+    <tr><td>Consistencia</td><td class="mono">${cons}</td></tr>
+    <tr><td>Posición</td><td class="mono">${pos}</td></tr>
+    <tr><td>Altura presentación</td><td class="mono">${alt}</td></tr>
+    <tr class="hl"><td><strong>Total</strong></td><td class="mono"><strong>${tot}</strong></td></tr>
+  </table>
+  <table class="ref-table" style="margin-top:.6rem">
+    <tr><th>Score</th><th>Interpretación</th></tr>
+    <tr class="${tot<=4?'hl':''}"><td class="mono">0–4</td><td>Desfavorable → Madurar</td></tr>
+    <tr class="${tot>=5&&tot<=6?'hl':''}"><td class="mono">5–6</td><td>Moderado → Evaluar</td></tr>
+    <tr class="${tot>=7&&tot<=8?'hl':''}"><td class="mono">7–8</td><td>Favorable → Inducir</td></tr>
+    <tr class="${tot>=9?'hl':''}"><td class="mono">≥ 9</td><td>Maduro → Inducción directa</td></tr>
+  </table>`;
+  showR('bishop-res');
+}
+
+// ── PANEL 5: ÍNDICE TOCOLÍTICO (BAUMGARTEN) ──────────────────────
+function calcToco(){
+  const cx=+$('t-cx').value, mem=+$('t-mem').value, hem=+$('t-hem').value,
+        dil=+$('t-dil').value, bor=+$('t-bor').value, ege=+$('t-ege').value;
+  const tot=cx+mem+hem+dil+bor+ege;
+  let cat,bc,rec,urg;
+  if(tot<=3){cat='Riesgo bajo de PPT';bc='bd-green';urg='Bajo';rec='Manejo ambulatorio posible. Control en 48–72 h. Educación y signos de alarma.';}
+  else if(tot<=6){cat='Riesgo moderado de PPT';bc='bd-blue';urg='Moderado';rec='Hospitalización. Monitorización fetal continua. Considerar tocolisis si EG &lt; 34 sem. Corticoides según EG.';}
+  else if(tot<=9){cat='Riesgo alto de PPT';bc='bd-orange';urg='Alto';rec='Hospitalización urgente. Tocolisis activa (nifedipino / atosibán). Corticoides antenatales. Sulfato de magnesio si &lt; 32 sem.';}
+  else{cat='Parto pretérmino inminente';bc='bd-red';urg='Crítico';rec='Preparar sala de partos y neonatología. Corticoides de emergencia. Sulfato de magnesio neuroprotector. Parto activo o inminente.';}
+  $('toco-main').textContent=`${tot} / 13 puntos`;
+  $('toco-badge').innerHTML=`<span class="badge ${bc}">${cat}</span><span class="badge bd-cyan">Urgencia: ${urg}</span>`;
+  $('toco-det').innerHTML=`<strong style="color:var(--text)">Conducta sugerida:</strong><br>${rec}`;
+  $('toco-tbl').innerHTML=`<table class="ref-table" style="margin-top:.85rem">
+    <tr><th>Parámetro</th><th>Pts</th></tr>
+    <tr><td>Contracciones</td><td class="mono">${cx}</td></tr>
+    <tr><td>Estado de membranas</td><td class="mono">${mem}</td></tr>
+    <tr><td>Hemorragia</td><td class="mono">${hem}</td></tr>
+    <tr><td>Dilatación</td><td class="mono">${dil}</td></tr>
+    <tr><td>Borramiento</td><td class="mono">${bor}</td></tr>
+    <tr><td>Edad gestacional</td><td class="mono">${ege}</td></tr>
+    <tr class="hl"><td><strong>Total</strong></td><td class="mono"><strong>${tot}</strong></td></tr>
+  </table>
+  <table class="ref-table" style="margin-top:.6rem">
+    <tr><th>Score</th><th>Riesgo</th><th>Conducta</th></tr>
+    <tr class="${tot<=3?'hl':''}"><td class="mono">0–3</td><td>Bajo</td><td>Ambulatorio</td></tr>
+    <tr class="${tot>=4&&tot<=6?'hl':''}"><td class="mono">4–6</td><td>Moderado</td><td>Hospitalizar</td></tr>
+    <tr class="${tot>=7&&tot<=9?'hl':''}"><td class="mono">7–9</td><td>Alto</td><td>Tocolisis + corticoides</td></tr>
+    <tr class="${tot>=10?'hl':''}"><td class="mono">≥ 10</td><td>Crítico</td><td>Parto inminente</td></tr>
+  </table>
+  <div style="margin-top:.6rem;font-size:.7rem;color:var(--text-dim)">Escala de Baumgarten modificada. Rango: 0–13 puntos.</div>`;
+  showR('toco-res');
+}
+
+// ── INIT ──────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded',()=>{
+  $('eval-date').value=new Date().toISOString().split('T')[0];
+});
+</script>
+</body>
+</html>
